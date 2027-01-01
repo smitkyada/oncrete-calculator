@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="gu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#172554">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Concrete Calc">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Concrete Calculator</title>
+<style>
+:root{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#172033;background:#f3f5f9}
+*{box-sizing:border-box}body{margin:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+header{background:#172554;color:white;padding:22px 18px 20px;border-radius:0 0 22px 22px}
+header h1{font-size:22px;margin:0 0 5px}header p{margin:0;color:#dbeafe;font-size:13px}
+main{max-width:680px;margin:auto;padding:14px}
+.toolbar{display:flex;gap:8px;margin:12px 0;flex-wrap:wrap}
+button{border:0;border-radius:12px;padding:12px 15px;font-size:14px;font-weight:650;cursor:pointer}
+.primary{background:#1d4ed8;color:white;flex:1}.secondary{background:#e2e8f0;color:#172033}.danger{background:#fee2e2;color:#991b1b;padding:8px 10px}
+.card{background:white;border:1px solid #e2e8f0;border-radius:17px;padding:14px;margin:12px 0;box-shadow:0 2px 8px #0f172a08}
+.cardtop{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.cardtop strong{font-size:16px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label{display:block;font-size:12px;color:#64748b;margin:0 0 5px}
+input,select{width:100%;border:1px solid #cbd5e1;border-radius:10px;padding:12px;font-size:16px;background:white;color:#172033;min-width:0}
+.field{margin-bottom:10px}.result{background:#f1f5f9;border-radius:12px;padding:11px;margin-top:8px;display:flex;justify-content:space-between;gap:8px;font-size:13px}
+.result b{font-variant-numeric:tabular-nums}
+.total{background:#172554;color:white;border-radius:18px;padding:17px;margin-top:16px}
+.total .big{font-size:30px;font-weight:800;margin:5px 0}.total small{color:#dbeafe}
+.project{font-size:16px;font-weight:700;border:0;background:transparent;padding:8px 0;width:100%;color:inherit}
+.note{font-size:12px;color:#64748b;line-height:1.5;margin:14px 2px}
+footer{text-align:center;color:#94a3b8;font-size:11px;padding:18px}
+@media(min-width:560px){main{padding:20px}.card{padding:18px}}
+</style>
+</head>
+<body>
+<header><h1>Concrete Calculator</h1><p>M25 Concrete • Multiple Gada / Box Calculation</p></header>
+<main>
+  <div class="field">
+    <label for="projectName">Project name</label>
+    <input id="projectName" placeholder="ઉદા. Site A / Column work">
+  </div>
+  <div class="toolbar">
+    <button class="primary" id="addBtn">＋ Add Calculator</button>
+    <button class="secondary" id="newBtn">New Project</button>
+  </div>
+  <section id="calculators"></section>
+  <section class="total">
+    <small>બધા ગણતરીનો કુલ માલ (વધારા સહિત)</small>
+    <div class="big" id="grandTotal">0.0000 CM</div>
+    <div id="litres">0 લિટર</div>
+    <div style="height:1px;background:#ffffff35;margin:13px 0"></div>
+    <small>વધારા વગરનો કુલ માલ: <b id="rawTotal">0.0000 CM</b></small>
+  </section>
+  <p class="note">ફોર્મ્યુલા: L × W × H × ગડાની સંખ્યા ÷ 1,000,000,000. માપ mm માં નાખો. આ ગણતરી બોક્સના અંદરના ખાલી માપ માટે છે. જો માપ બહારના હોય અથવા બોક્સની દિવાલો હોય તો અંદરનું માપ નાખવું.</p>
+  <div class="toolbar"><button class="secondary" id="saveBtn" style="flex:1">Save Project</button><button class="secondary" id="loadBtn" style="flex:1">Load Saved</button></div>
+  <div id="savedList"></div>
+</main>
+<footer>Concrete Calculator • Works offline after first load</footer>
+<script>
+const $=id=>document.getElementById(id);
+let rows=[blank()];
+function blank(){return {l:"",w:"",h:"",n:"1",e:"5"}}
+function num(v){return Number(v)}
+function valid(r){return [r.l,r.w,r.h,r.n,r.e].every(v=>String(v).trim()!==""&&Number.isFinite(num(v))&&num(v)>=0)&&num(r.l)>0&&num(r.w)>0&&num(r.h)>0&&num(r.n)>0}
+function volume(r){return valid(r)?num(r.l)*num(r.w)*num(r.h)*num(r.n)/1e9:0}
+function fmt(v){return v.toFixed(4)}
+function render(){
+ const root=$("calculators");root.innerHTML="";
+ rows.forEach((r,i)=>{
+  const card=document.createElement("div");card.className="card";
+  card.innerHTML=`<div class="cardtop"><strong>Calculator ${i+1}</strong><button class="danger" data-del="${i}">Delete</button></div>
+  <div class="grid">
+   <div class="field"><label>Length (L) – mm</label><input inputmode="decimal" type="number" min="0" step="any" data-k="l" data-i="${i}" value="${r.l}" placeholder="3556"></div>
+   <div class="field"><label>Width (W) – mm</label><input inputmode="decimal" type="number" min="0" step="any" data-k="w" data-i="${i}" value="${r.w}" placeholder="350"></div>
+   <div class="field"><label>Height (H) – mm</label><input inputmode="decimal" type="number" min="0" step="any" data-k="h" data-i="${i}" value="${r.h}" placeholder="350"></div>
+   <div class="field"><label>ગડાની સંખ્યા</label><input inputmode="numeric" type="number" min="1" step="1" data-k="n" data-i="${i}" value="${r.n}"></div>
+  </div>
+  <div class="field"><label>વધારાનું મટિરિયલ</label><select data-k="e" data-i="${i}"><option value="0" ${r.e==="0"?"selected":""}>0%</option><option value="5" ${r.e==="5"?"selected":""}>5%</option><option value="10" ${r.e==="10"?"selected":""}>10%</option></select></div>
+  <div class="result"><span>એક ગડાનો માલ</span><b>${valid({...r,n:"1"})?fmt(volume({...r,n:"1"}))+" CM":"—"}</b></div>
+  <div class="result"><span>આ લાઇનનો કુલ (વધારા સહિત)</span><b>${valid(r)?fmt(volume(r)*(1+num(r.e)/100))+" CM":"—"}</b></div>`;
+  root.appendChild(card);
+ });
+ root.querySelectorAll("input,select").forEach(el=>el.addEventListener("input",e=>{
+   const i=+e.target.dataset.i,k=e.target.dataset.k;rows[i][k]=e.target.value;renderTotalsOnly();
+   const activeKey=k, activeI=i, pos=e.target.selectionStart;
+   render();const next=document.querySelector(`[data-i="${activeI}"][data-k="${activeKey}"]`);if(next){next.focus();try{next.setSelectionRange(pos,pos)}catch{}}
+ }));
+ root.querySelectorAll("[data-del]").forEach(b=>b.addEventListener("click",()=>{if(rows.length>1){rows.splice(+b.dataset.del,1);render()}else{rows=[blank()];render()}}));
+ renderTotalsOnly();
+}
+function renderTotalsOnly(){
+ const raw=rows.reduce((s,r)=>s+volume(r),0);
+ const total=rows.reduce((s,r)=>s+volume(r)*(1+num(r.e||0)/100),0);
+ $("grandTotal").textContent=fmt(total)+" CM";$("litres").textContent=(total*1000).toFixed(1)+" લિટર";$("rawTotal").textContent=fmt(raw)+" CM";
+}
+$("addBtn").onclick=()=>{rows.push(blank());render();window.scrollTo({top:document.body.scrollHeight,behavior:"smooth"})};
+$("newBtn").onclick=()=>{if(confirm("નવો પ્રોજેક્ટ શરૂ કરવો છે? હાલની unsaved ગણતરી બદલાઈ જશે.")){rows=[blank()];$("projectName").value="";render()}};
+function saved(){try{return JSON.parse(localStorage.getItem("concreteProjects")||"{}")}catch{return {}}}
+$("saveBtn").onclick=()=>{const name=$("projectName").value.trim();if(!name){alert("પહેલા Project name નાખો.");return}const s=saved();s[name]={rows,updated:new Date().toLocaleString()};localStorage.setItem("concreteProjects",JSON.stringify(s));showSaved();alert("Project સાચવાઈ ગયો.");};
+$("loadBtn").onclick=showSaved;
+function showSaved(){const s=saved(),box=$("savedList");box.innerHTML="";const names=Object.keys(s);if(!names.length){box.textContent="હજુ કોઈ project save નથી.";return}names.forEach(name=>{const line=document.createElement("div");line.className="result";const b=document.createElement("button");b.className="secondary";b.textContent=name+" · "+s[name].updated;b.onclick=()=>{rows=s[name].rows;$("projectName").value=name;render();window.scrollTo({top:0,behavior:"smooth"})};const d=document.createElement("button");d.className="danger";d.textContent="Delete";d.onclick=()=>{if(confirm(name+" delete કરવો છે?")){const x=saved();delete x[name];localStorage.setItem("concreteProjects",JSON.stringify(x));showSaved()}};line.append(b,d);box.append(line)})}
+render();showSaved();
+if("serviceWorker" in navigator && location.protocol.startsWith("http")){navigator.serviceWorker.register("./sw.js").catch(()=>{});}
+</script>
+</body></html>
